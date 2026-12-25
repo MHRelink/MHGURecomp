@@ -3678,7 +3678,15 @@ static void test_p4_ui_assets(void) {
 static void test_android_drop_in(void) {
     printf("\n== Android drop-in folders / opt-outs / RomFS ==\n");
     size_t base = strlen(g_mods);
-    snprintf(g_mods + base, sizeof g_mods - base, "/drop-in");
+    // A fresh directory per process: the normal and valgrind test binaries share obj/runtime-mod-test and a fixed
+    // drop-in dir would keep stale mods from the previous run (the Android auto-discovery tests would then see them).
+    char sub[64];
+#if defined(_WIN32)
+    snprintf(sub, sizeof sub, "/drop-in-%lu", (unsigned long)_getpid());
+#else
+    snprintf(sub, sizeof sub, "/drop-in-%lu", (unsigned long)getpid());
+#endif
+    snprintf(g_mods + base, sizeof g_mods - base, "%s", sub);
     set_env("MHGU_RUNTIME_MODS_DIR", g_mods);
     mkdir(g_mods, 0755);
     char path[1200];

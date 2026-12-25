@@ -62,7 +62,7 @@ SAVE-OBTAINABLE/WEAPON-TABLES/WEAPON-ICONS/MODEL-HOOKS/M4-M5-REAL-PLAN/RUNTIME-M
 ## 6. 当前快照（2026-12-25，详见 `RUNTIME-MODS-STATUS.md`）
 
 - **测试/CI**：`make ci` = native-abi 守卫 + `test-docs-links`（78 文件 0 断链）+ SDK/rmod_check + `test-runtime-mod` 双后端
-  （LuaJIT + Lua54，**730 checks**）+ audio-pack **57 checks**；`make leak-runtime-mod` **650/0**；`tools/check_host_symbols.py`
+  （LuaJIT + Lua54，**749 checks**）+ audio-pack **57 checks**；`make leak-runtime-mod` **669/0**；`tools/check_host_symbols.py`
   **30 项导出**；`rmod_check` 0/0。
 - **宿主 API**：`rm.*`（钩子/事件/客机调用/guest 内存/补丁/UI 面板/HUD/整页/输入/键位/网络/ROMFS/存档/数据/共享状态/内容/实例/音频/setting）；
   LuaJIT、Lua 5.4、WASM（WAMR Fast-JIT/AOT/interp）与 native（v17）能力对齐；脚本/注入输入并入 RM input snapshot（run148）。
@@ -77,7 +77,9 @@ SAVE-OBTAINABLE/WEAPON-TABLES/WEAPON-ICONS/MODEL-HOOKS/M4-M5-REAL-PLAN/RUNTIME-M
   内置 DSP ADPCM 编解码 `tools/mhgu_adpcm.py` + `--encode-wav` 完整 WAV→MCA→ARC，真实 15.arc 编码/解码 SNR 40.3/34.4 dB；真实 15.arc
   校验 + 重建 ARC 的 ROMFS overlay 游戏内冒烟 run151；**run152 `rm.romfs_read` 读回**证明覆盖层提供 `--encode-wav` 重建 ARC（275,504 B/原版 275,777 B））。
 - **外部/历史**：PR #14（panel focus + scoped Forge companions）、PR #15（OHOS 功耗优化，`74bd3d6`）、PR #16（Android native
-  应用内部暂存加载，`4f002c6`）已合并；PR #4–#13 已合并；上游 0.24.0/0.24.1 已同步；外部模组（Eden/Anime Toon）不打包/不内置。
+  应用内部暂存加载，`4f002c6`）、PR #18（按宿主平台选择原生库入口，`2c057b6`）、PR #20（Android `runtime_mods/` 自动加载 + `# off:`
+  停用 + 共享 scan 快照；维护者补测试隔离提交，`cb517f4`）已合并；PR #17（作者关闭）与 #19（重复）已关闭；PR #4–#13 已合并；
+  上游 0.24.0/0.24.1 已同步；外部模组（Eden/Anime Toon）不打包/不内置。
 - **平台**：Windows / Linux / Android / HarmonyOS 手机（`PLATFORM=ohos`, arm64）与 HarmonyOS PC（`PLATFORM=ohos-x86_64`, 2in1 窗口+键鼠）；
   Windows CI（`windows-runtime`）构建通过；Android native 加载由贡献者真机验证（PR #16）；OHOS 真机验证记录见 `PORT-OHOS-MIGRATION.md`。
 - **已知未完成/边界**：完整自定义招式风格/狩技表/换装风格列表（native/Forge 风格引擎，`custom=true` 目前拒绝）；商店/工房/

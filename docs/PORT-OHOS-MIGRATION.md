@@ -77,7 +77,7 @@ HarmonyOS PC（2in1）与 HarmonyOS IDE 的 PC 模拟器走同一套 HAP/NAPI �
 - **修复**：`s_display_keys` 增加 `display_power`（修复启动时 `strcmp(name, NULL)` SIGSEGV）并加 `_Static_assert` 保持每 key 对应；
   崩溃报告打印 lr 模块偏移；新模块不写 `rt_log`（避免单线程 FILE*/状态竞态）。
 - **验证**：作者在 HarmonyOS 手机 SGT-AL10（aarch64）实机启动运行；`PLATFORM=ohos` arm64/x86_64、`linux`、`android arm64-v8a` 构建通过；
-  合并前本地（Linux）验证 `make -j8`、`make ci`（730 checks + audio-pack 38 + docs-links）、`test-settings`/`test-settings-panel`/`test-touch`/
+  合并前本地（Linux）验证 `make -j8`、`make ci`（749 checks + audio-pack 38 + docs-links）、`test-settings`/`test-settings-panel`/`test-touch`/
   `test-touch-hud`（touch 7005 checks）均通过；OHOS 运行时行为（LTPO/rate hint/空闲档/电池读数）未在本地 OHOS 真机复测。
 
 ## 迁移冲突要点（重做时直接看这里）

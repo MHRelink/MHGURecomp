@@ -7,7 +7,7 @@
 **Servers:** `server/federated/go`, `server/federated/python`, `server/federated/rust`
 
 - One port serves **MHGU, MHXX, MH Rise, MH3U and MH4U**: lobby protocol 1/2, link protocols
-  3/4, 0x5802, 0x5201/0x5202 and 0x3401/0x3402/0x3650/0x3502; each game and region keeps its
+  3/4, 0x5802, 0x5201/0x5202 and 0x3401/0x3402/0x3669/0x3502; each game and region keeps its
   own group, so no list mixes them.
 - **Load guards:** per-room singleflight refresh with a 5 s cache, a client search waits at
   most 250 ms, at most 16 federation queries in flight, and at most 8 peers per extension hop

@@ -560,7 +560,7 @@ smithy, equipment box, item box, shop, map, options: hover there is unknown (the
 * **Weapon out / away flag**: `MHGU_PLSNAP` snapshots of the player (0x3800 bytes, 20 updates each) in 12 phases of a Hammer
   hunt (quest 101): sheathed idle / walk / roll, drawn idle / roll / X attack / A attack / walk, sheathed again. Exactly
   three bytes are constant in every sheathed snapshot and constant and different in every drawn one: `+0x4B5` (0 / 5),
-  **`+0x114C` (0 / 1)** and `+0x120E`. `act_st:act_no` (`+0x2650/0x250A`) is not usable: idle is 1:0 and a roll 1:x in both.
+  **`+0x114C` (0 / 1)** and `+0x120E`. `act_st:act_no` (`+0x2669/0x250A`) is not usable: idle is 1:0 and a roll 1:x in both.
 * **Golden in the game** (`Enable=1 ManageMenus=1`, no bindings, scripted A B X Y L R ZL ZR D-pad Plus Minus L3 R3, quest
   101): 3170 frames (408 with input), the word given to both translators equals the one that comes out in every frame;
   1293 frames built as weapon out, 609 as weapon away, 53 as town.
