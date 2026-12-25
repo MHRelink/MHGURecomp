@@ -1606,14 +1606,7 @@ static void test_dependencies(void) {
     }
 }
 
-static void abi_case(int mode, const char *bounds, const char *expected) {
-#ifdef _WIN32
-    const char *ext = "dll";
-#else
-    const char *ext = "so";
-#endif
-    char extra[512];
-    snprintf(extra, sizeof extra, "kind = native\nnative = abi-%d.%s\n%s\n", mode, ext, bounds);
+static void native_entry_case(const char *extra, const char *expected) {
     mod("native-test", extra, "");
     const char *ids[] = {"native-test"};
     start(ids, 1);
@@ -1629,8 +1622,32 @@ static void abi_case(int mode, const char *bounds, const char *expected) {
     stop();
 }
 
+static void abi_case(int mode, const char *bounds, const char *expected) {
+#ifdef _WIN32
+    const char *ext = "dll";
+#else
+    const char *ext = "so";
+#endif
+    char extra[512];
+    snprintf(extra, sizeof extra, "kind = native\nnative = abi-%d.%s\n%s\n", mode, ext, bounds);
+    native_entry_case(extra, expected);
+}
+
 static void test_native_views(void) {
     abi_case(17, "", "17");
+#if defined(_WIN32) && (defined(__x86_64__) || defined(_M_X64))
+    abi_case(13, "native_android_aarch64=foreign.so\nnative_windows_x86_64=abi-17.dll", "17");
+    native_entry_case("kind=native\nnative_windows_x86_64=abi-17.dll\nnative=missing.dll", "17");
+    native_entry_case("kind=native\nnative_windows_x86_64=abi-17.dll", "17");
+    abi_case(17, "native_windows_x86_64=missing.dll", NULL);
+    abi_case(17, "native_windows_x86_64=../abi-17.dll", NULL);
+#elif defined(__linux__) && defined(__x86_64__) && !defined(__ANDROID__)
+    abi_case(13, "native_windows_x86_64=foreign.dll\nnative_linux_x86_64=abi-17.so", "17");
+    native_entry_case("kind=native\nnative_linux_x86_64=abi-17.so\nnative=missing.so", "17");
+    native_entry_case("kind=native\nnative_linux_x86_64=abi-17.so", "17");
+    abi_case(17, "native_linux_x86_64=missing.so", NULL);
+    abi_case(17, "native_linux_x86_64=../abi-17.so", NULL);
+#endif
     abi_case(17, "native_abi_min=13\nnative_abi_max=18", "17");
     abi_case(13, "native_abi_max=13", "13");
     abi_case(13, "", "13");  // legacy v17 rejection followed by v13

@@ -413,13 +413,19 @@ def check_mod(path: str | Path) -> tuple[list[str], list[str]]:
                 except OSError:
                     errors.append(f"{rel}: cannot read")
     elif kind == "native":
-        lib = mf.get("native", "")
-        if not lib:
-            errors.append("mod.ini: kind=native needs a 'native = <library>.so/.dll' field")
-        elif "/" in lib or "\\" in lib or ".." in lib:
-            errors.append(f"mod.ini: native entry '{lib}' must be a plain file name inside the mod folder")
-        elif not (mod / lib).is_file():
-            errors.append(f"missing native library '{lib}'")
+        keys = ["native"] + [f"native_{os_name}_{arch}"
+                             for os_name in ("windows", "android", "linux", "macos")
+                             for arch in ("x86_64", "aarch64")]
+        if not any(k in mf for k in keys):
+            errors.append("mod.ini: kind=native needs native = <library> or native_<os>_<arch> = <library>")
+        for key in keys:
+            if key not in mf:
+                continue
+            lib = mf[key]
+            if not lib or len(lib.encode("utf-8")) >= 128 or "/" in lib or "\\" in lib or ".." in lib:
+                errors.append(f"mod.ini: {key} entry '{lib}' must be a plain file name of 1-127 bytes inside the mod folder")
+            elif not (mod / lib).is_file():
+                errors.append(f"missing native library '{lib}'")
 
     # Lua source checks (Lua mods only)
     src = ""

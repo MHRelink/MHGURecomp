@@ -210,6 +210,17 @@ class RmodCheckTest(unittest.TestCase):
         self.assertEqual(e, [])
         self.assertEqual(w, [])
 
+    def test_native_platforms(self):
+        d = self.make(fields={"kind": "native", "lua": None, "native_windows_x86_64": "mod.dll",
+                              "native_android_aarch64": "mod.so"}, lua=None)
+        (d / "mod.dll").touch()
+        self.assertTrue(any("missing native library 'mod.so'" in x for x in self.errors(d)[0]))
+        (d / "mod.so").touch()
+        self.assertEqual(self.errors(d)[0], [])
+        with (d / "mod.ini").open("a") as f:
+            f.write("\nnative_linux_x86_64 = ../other.so\n")
+        self.assertTrue(any("plain file name" in x for x in self.errors(d)[0]))
+
     def test_native_mod(self):
         d = self.make(fields={"kind": "native", "lua": None, "native": "libtest.so"}, lua=None)
         e, _ = self.errors(d)

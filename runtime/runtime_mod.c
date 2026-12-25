@@ -4833,6 +4833,27 @@ static int range_valid(const char *range, char *err, size_t errsz) {
 
 // ----------------------------------------------------------------------------- manifest parsing
 
+// Match the running process, not the guest CPU or the device's hardware ISA.
+static const char *native_host_key(void) {
+#if defined(__ANDROID__)
+    #define RM_NATIVE_OS "android"
+#elif defined(_WIN32)
+    #define RM_NATIVE_OS "windows"
+#elif defined(__linux__) && !defined(MHGU_OHOS)
+    #define RM_NATIVE_OS "linux"
+#elif defined(__APPLE__)
+    #define RM_NATIVE_OS "macos"
+#endif
+#if defined(RM_NATIVE_OS) && (defined(__aarch64__) || defined(_M_ARM64))
+    return "native_" RM_NATIVE_OS "_aarch64";
+#elif defined(RM_NATIVE_OS) && (defined(__x86_64__) || defined(_M_X64))
+    return "native_" RM_NATIVE_OS "_x86_64";
+#else
+    return NULL;
+#endif
+#undef RM_NATIVE_OS
+}
+
 static int parse_manifest(const char *path, RmManifest *mf, char *err, size_t errsz) {
     memset(mf, 0, sizeof *mf);
     mf->api = 1;
@@ -4843,6 +4864,8 @@ static int parse_manifest(const char *path, RmManifest *mf, char *err, size_t er
     snprintf(mf->kind, sizeof mf->kind, "lua");
     snprintf(mf->engine, sizeof mf->engine, "auto");
     int game_seen = 0, version_seen = 0;
+    const char *host_key = native_host_key();
+    bool host_entry = false;
     char section[32] = "mod";
     char *buf = read_file_alloc(path, NULL);
     if (!buf) { snprintf(err, errsz, "cannot read mod.ini"); return -1; }
@@ -4909,7 +4932,16 @@ static int parse_manifest(const char *path, RmManifest *mf, char *err, size_t er
         else if (!strcmp(k, "version")) { snprintf(mf->version, sizeof mf->version, "%s", v); version_seen = 1; }
         else if (!strcmp(k, "kind")) snprintf(mf->kind, sizeof mf->kind, "%s", v);
         else if (!strcmp(k, "lua")) snprintf(mf->lua, sizeof mf->lua, "%s", v);
-        else if (!strcmp(k, "native")) snprintf(mf->native, sizeof mf->native, "%s", v);
+        else if (host_key && !strcmp(k, host_key)) {
+            // An explicit override wins in either order. Never retry a broken entry with another library.
+            if (!*v || strlen(v) >= sizeof mf->native) {
+                snprintf(err, errsz, "empty or oversized %s", k);
+                free(buf);
+                return -1;
+            }
+            snprintf(mf->native, sizeof mf->native, "%s", v);
+            host_entry = true;
+        } else if (!host_entry && !strcmp(k, "native")) snprintf(mf->native, sizeof mf->native, "%s", v);
         else if (!strcmp(k, "wasm")) snprintf(mf->wasm, sizeof mf->wasm, "%s", v);
         else if (!strcmp(k, "aot")) snprintf(mf->aot, sizeof mf->aot, "%s", v);
         else if (!strcmp(k, "aot_x86_64")) snprintf(mf->aot_x86_64, sizeof mf->aot_x86_64, "%s", v);
@@ -4981,7 +5013,12 @@ static int parse_mod(const char *id, RmManifest *mf, char *err, size_t errsz) {
         struct stat st;
         if (stat(lp, &st) != 0 || !S_ISREG(st.st_mode)) { snprintf(err, errsz, "missing %s", mf->lua); return -1; }
     } else if (!strcmp(mf->kind, "native")) {
-        if (!mf->native[0] || strchr(mf->native, '/') || strchr(mf->native, '\\') || strstr(mf->native, "..")) { snprintf(err, errsz, "invalid native library path"); return -1; }
+        if (!mf->native[0]) {
+            const char *key = native_host_key();
+            snprintf(err, errsz, "missing native entry (native%s%s)", key ? " or " : "", key ? key : "");
+            return -1;
+        }
+        if (strchr(mf->native, '/') || strchr(mf->native, '\\') || strstr(mf->native, "..")) { snprintf(err, errsz, "invalid native library path"); return -1; }
         char lp[PATH_MAX];
         snprintf(lp, sizeof lp, "%s/%s", dir, mf->native);
         struct stat st;

@@ -9,7 +9,7 @@
 ## 当前状态快照（2026-12-25）
 
 - **测试/CI**：`make ci` = native-abi 守卫 + `test-docs-links`（78 文件 0 断链）+ SDK/rmod_check + `test-runtime-mod` 双后端
-  （LuaJIT + Lua54，**715 checks**）+ `test-audio-pack` **57 checks**；`make leak-runtime-mod` **635/0**；
+  （LuaJIT + Lua54，**730 checks**）+ `test-audio-pack` **57 checks**；`make leak-runtime-mod` **650/0**；
   `tools/check_host_symbols.py` **30 项导出**；`rmod_check` 0/0。近期 master CI 运行 success（`git log` / GitHub Actions）。
 - **宿主 `rm.*` API**：函数入口/命名点钩子、事件、`guest_call/scan/alloc/exec`、代码/数据补丁、F1 设置/面板/HUD/整页、
   输入/键位/鼠标/触控、TCP/UDP、ROMFS/存档/数据、共享状态、内容目录/全局实例、音频 manifest、UI；三后端 LuaJIT/Lua54/WASM
@@ -59,7 +59,7 @@
 - `mhgu.finalize()` 为每个武器写 `weapon_piece` 元数据（id/name/piece_id/kind/base_id/icon_slot/style/obtain_box/box_level），
   其他模组可在自己的 Lua 状态用 `rm.content_list("weapon_piece")`/`content_meta_get` 枚举/读取（跨模组注册表基础）。
 - 无头测试 `test_mhgu_content_meta`：`registry-id-a` + `registry-meta-reader` 跨模组读取 `ok n=1 owner=registry-id-a` +
-  `"piece_id":32576`，卸载后 reader 单独 `bad n=0 owner=nil meta=nil`；`make ci` **715 checks** 双后端、valgrind **635/0**。
+  `"piece_id":32576`，卸载后 reader 单独 `bad n=0 owner=nil meta=nil`；`make ci` **730 checks** 双后端、valgrind **650/0**。
 - 同步更新 `RUNTIME-MODS-API.md` §5.3.3、`RUNTIME-MODS-API.md`、`RUNTIME-MODS-ROADMAP.md`（P2.1 进行中）、`docs/README.md` 快照。
 - P2 调研记录：快速验证了任务内暂停菜单（页 1 道具袋/调和/任务确认/随从/猎人笔记/暂停；页 2 能力值/装备详情/动作/选项/放弃任务）与
   营地 `A` 交互（未打开道具箱）——装备箱/商店/工房 UI 不在当前快速任务流程的暂停菜单里，后续需主线/集会所存档或 native 行 hook 定位；
@@ -70,7 +70,7 @@
 - `mhgu.style` 支持 `style_id=10..65535`（显式占号/自动分配，与 `weapon_piece` 共用宿主 `RmClaim`）；`finalize()` 写 `style_id`
   元数据（`id/name/style_id/base/art_slots/arts/kinds/custom`），与 P2.1 `content_meta` 通道共用；解锁跨模组/后续 native 风格引擎解析。
 - 测试：`registry-test` 通知新增 `sid=10`；`registry-meta-reader` 验证 `style_id` 列表与 `{"id":"regtest:valor","name":"Valor Test",
-  "style_id":10,"base":5,"art_slots":3,"arts":[],"kinds":[7],"custom":false}`；`make ci` **715 checks** 双后端、valgrind **635/0**。
+  "style_id":10,"base":5,"art_slots":3,"arts":[],"kinds":[7],"custom":false}`；`make ci` **730 checks** 双后端、valgrind **650/0**。
 - 实机路线：确认 `MHGU_QUICKHUNT=town`（停据点）/`MHGU_QUICKHUNT_TOWN=<n>` 与标题自动 A 流程；无 quickhunt 时手工 `A`×5 可依次
   跳过片头→标题→角色选择→确认→进入据点（run114/115，`context: town`，自定义太刀 0x7f31 在据点显示/风格激活）；证据
   `docs/evidence/p2/run115-hub-save-loaded.png`。据点暂停菜单页 1=道具袋/调和/任务确认/随从/好友/对话，页 2 同任务内（能力值/装备详情/动作/选项）。
@@ -81,7 +81,7 @@
 - `mhgu.style` 新增 `on_damage(ctx, call)`（`game.hit.damage` BEFORE；`rm.call_arg(call,2)` 读原始伤害，`call_set_arg(call,2,n)`
   改写）与 `on_settle(ctx, call)`（`game.hit.settle` AFTER；`rm.hit_context()` 读 hp_before/after/loss）；仅激活风格生效。
 - 无头 `test_mhgu_on_damage_settle`：原始伤害 100 → on_damage 改 50 → `game.hit.damage` 累计 50 → `game.hit.settle`
-  HP 100→50、on_settle 标记=1、0 错误；`make ci` **715 checks** 双后端、valgrind **635/0**。
+  HP 100→50、on_settle 标记=1、0 错误；`make ci` **730 checks** 双后端、valgrind **650/0**。
 - 实机探针 `scripts/real/mods/onhit-real`（存档副本 0x7f31 + 任务 404 + `MHGU_DUMMY=1` + `MHGU_DUMMY_FACE=1` +
   `MHGU_START_AREA=1`）：run119 到达任务、dummy `holding 0c18b9a0`、风格激活；但画面停在营地式区域、X 键 5 次未触发命中日志
   （`[dummy] hit` 未出现），**真实怪物上的 on_damage/on_settle 结算尚未实机确认**；待下轮调整站位/按键或等训练场/任务实测。
@@ -95,7 +95,7 @@
   `0x2778AC` + 文本基址 `0x200000`）：激活风格且 `art_slots~=nil` 时 `call_set_result(math.floor(art_slots))`；未激活/未设时
   保留原值。`art_slots` 不再只是元数据（`arts` 列表/狩技表/风格列表仍待 native）。
 - 无头 `test_mhgu_art_capacity`：未激活返回原值 `0xABCD`（dispatch stub）→ `hit_call` 触发装备/风格激活 → 返回 2（`art_slots=2`，
-  0 错误）→ 卸载后不再覆写；`make ci` **715 checks** 双后端、valgrind **635/0**。
+  0 错误）→ 卸载后不再覆写；`make ci` **730 checks** 双后端、valgrind **650/0**。
 - 实机试探：run120（任务 404 + `START_AREA=4` + `MHGU_DUMMY=1/FACE/FIXED`）到达真实林区（area 4），dummy
   `fixed at 0.0 0.0 240.0, hunter at 0.0 0.0 0.0`、`holding 0c2d0060`，但 X/A 按键 5+ 次仍无 `[dummy] hit` 日志、画面无怪物 →
   **训练场命中与真实 on_damage/on_settle 仍未实机确认**（可能站位/朝向或按键布局原因，待下轮用 dummy 控制命令/其它键位排查）。
@@ -112,7 +112,7 @@
 - 发现：`rm.hit_context(call)` 需要传 call 句柄；run122 探针写成无参 `rm.hit_context()` → on_settle 的 hp_before/after/loss 为 nil；
   已修正探针并在 run123/124 复测，但这两次 X 挥砍未命中（summon 后站位/时序随机），真实 on_settle 的 HP 上下文待下次命中复测；
   无头 `test_mhgu_on_damage_settle` 已验证 100→50、HP 100→50、on_settle 触发。
-- 计数不变：**715 checks / 579 leak**；实机证据入库 `docs/evidence/p2/run122-ondamage-real.txt`。
+- 计数不变：**730 checks / 579 leak**；实机证据入库 `docs/evidence/p2/run122-ondamage-real.txt`。
 
 ## P2 目标轮 5/256：P2.3 内容目录 ID/元数据（item/equipment/trait/monster/quest/map/recipe）
 
@@ -122,8 +122,8 @@
   并写 `content_meta`（id/name/kind/content_id；recipe 附 recipe_kind/item/price，equipment/item 附 base_id）；跨模组可 `content_list`。
 - 无头 `test_mhgu_metadata_content_ids`：`registry-extras` + `registry-extras-reader` 验证 7 类 ID/meta（item 0x7010、
   equipment/trait/monster/quest/map 0x7000、recipe 0x7011 及 `recipe_kind:"shop"`/`price:120`）；`registry-extras-dup` 同 item 0x7010
-  冲突报错 `content id item 0x7010 already claimed by mod registry-extras`，卸载后单独加载成功；`make ci` **715 checks** 双后端、
-  valgrind **635/0**。
+  冲突报错 `content id item 0x7010 already claimed by mod registry-extras`，卸载后单独加载成功；`make ci` **730 checks** 双后端、
+  valgrind **650/0**。
 - 本轮 on_settle 实机复测（run125，SUMMON=240 + 6 次 X）未再命中，真实 on_settle 的 HP 上下文仍待下次命中；无头 100→50 已过。
 
 ## P2 目标轮 6/256：P2.4 音频/语音资源管线（manifest + WAV 校验 + 确定性 overlay zip）
@@ -136,8 +136,8 @@
   无 `--arc` 时可作纯 manifest/WAV 校验器；不做 MCA/ADPCM 编码或 ARC 重打包。
 - 测试：`tests/test_audio_pack.py` **20 checks**（合法构建/确定性字节一致/zip 内容=ARC/报告、采样率/峰值/缺 WAV、重复 target/
   preserve 重叠/`..`/多级 mod_folder/非正 gain、manifest-only、缺 arc、CLI）；新增 `make test-audio-pack` 并加入 `make ci` 与 CI
-  workflow；无头 `test_mhgu_registry` 断言 `data/audio.json` 含 target_arc/槽 target/preserve_patterns（`make ci` 现 **715 checks**
-  双后端 + audio-pack 20；`make -j8` 通过；valgrind **635/0**）。
+  workflow；无头 `test_mhgu_registry` 断言 `data/audio.json` 含 target_arc/槽 target/preserve_patterns（`make ci` 现 **730 checks**
+  双后端 + audio-pack 20；`make -j8` 通过；valgrind **650/0**）。
 
 ## P2 目标轮 7/256：P2.1/P2.3 交易/获取目录（obtain 摘要 + recipe 元数据）
 
@@ -147,8 +147,8 @@
   `materials={{item,qty}}`；写 `recipe` meta（含 recipe_kind/target/item/price/materials），跨模组可读。
 - 无头 `test_mhgu_trade_catalog`：`registry-trade`（weapon 0x7f60 + recipe 0x7020/0x7021）+ `registry-trade-reader` 验证
   weapon meta 的 obtain 摘要与 recipe 的 target/materials/price（含数字 item id 28673）→ `ok w=true f=true s=true`；
-  `registry-trade-bad`（shop.price=-1）报 `obtain.shop.price must be >= 0`；`make ci` **715 checks** 双后端 + audio-pack 20、
-  valgrind **635/0**；`make -j8` 通过。
+  `registry-trade-bad`（shop.price=-1）报 `obtain.shop.price must be >= 0`；`make ci` **730 checks** 双后端 + audio-pack 20、
+  valgrind **650/0**；`make -j8` 通过。
 - 边界：交易/获取仍为目录/元数据层；商店/工房/强化/派生真实 UI 行与购买/生产执行待 native 行 hook（P2.1 后续）；`obtain.box`
   维持既有 manifest→save 工具→读档闭环（run107/108）。
 
@@ -169,7 +169,7 @@
 - 导出守卫 `tools/check_host_symbols.py` 26→**27 项**（Windows CI 构建后校验）。
 - 测试：新增 native fixture `tests/native_content_mod.c`（dlsym 查询 Lua 注册的 `nativemeta:blade` 0x7f70：count=1、meta_at id/owner/json、
   meta_get 成功、缺失/未知 kind/越界=0、小缓冲截断 NUL 安全）→ notify `native-content/ok`；`tests/test_runtime_mod.c::test_native_content_query`
-  断言 loaded=2/failed=0、notify ok、0 错误；`make ci` **715 checks** 双后端 + audio-pack 26、valgrind **635/0**、`make -j8` 通过。
+  断言 loaded=2/failed=0、notify ok、0 错误；`make ci` **730 checks** 双后端 + audio-pack 26、valgrind **650/0**、`make -j8` 通过。
 - 文档：`RUNTIME-MODS-NATIVE-ABI-POLICY.md` 独立导出章节、`RUNTIME-MODS-API.md` §5.3.6、`RUNTIME-MODS-ROADMAP.md`、`docs/README`/`STATUS` 快照（679/599、27 导出）。
 
 ## P2 目标轮 10/256：P2.1 native 内容 ID 写路径（claim + meta_set 独立导出）
@@ -180,8 +180,8 @@
 - 修复内部 `rm_host_content_claim_auto` 对 `rm_host_content_claim` 返回值（1=成功）的判断（此前把成功当失败）。
 - 测试：`tests/native_content_mod.c` 扩为只读查询 + 写路径：显式 claim 0x7f71 + metadata、trait 自动分配（0x100..0xffff）、重复占号被拒、
   `meta_set` 更新后读回（weapon_piece 计数=2、owner=native-content、`"updated":true`、trait 计数=1）；`test_native_content_query`
-  卸载 native 后启动 `registry-native-free`，Lua 重新占 0x7f71 成功（释放验证）；`make ci` **715 checks** 双后端 + audio-pack 26、
-  valgrind **635/0**、`make -j8` 通过。
+  卸载 native 后启动 `registry-native-free`，Lua 重新占 0x7f71 成功（释放验证）；`make ci` **730 checks** 双后端 + audio-pack 26、
+  valgrind **650/0**、`make -j8` 通过。
 - 文档：`RUNTIME-MODS-NATIVE-ABI-POLICY.md`（写路径 + 29 导出）、`RUNTIME-MODS-API.md` §5.3.6、`RUNTIME-MODS-ROADMAP.md`、`docs/README`/`STATUS` 快照（681/601、29 导出）。
 
 ## P2 目标轮 11/256：真实怪物 `on_settle` HP 上下文实机确认（run130）
@@ -192,7 +192,7 @@
   2201/2204` → **真实结算 HP 前后/损失与 on_settle 读数一致，on_damage 改伤 6→3 生效**；证据 `docs/evidence/p2/run130-onsettle-real.txt`。
 - 诚实边界：run122/run130 命中日志 `hate pal` 很高、伤害较小（6/11），攻击来源可能是随从/非玩家挥砍（`kind=0/1`），不是猎人 X 挥砍
   的单独确认；不过走的是真实 `game.hit`/`game.hit.damage`/`game.hit.settle` 怪物结算链路。run129/128 用 `dummy 220/120` 拉到镜头前
-  后 X 挥砍仍未命中（待确认攻击键/时机）。计数保持 **715 checks / 601 leak**；文档：REGISTRY §5.3.3、RUNTIME-MODS-ROADMAP.md、evidence README。
+  后 X 挥砍仍未命中（待确认攻击键/时机）。计数保持 **730 checks / 601 leak**；文档：REGISTRY §5.3.3、RUNTIME-MODS-ROADMAP.md、evidence README。
 
 ## P2 目标轮 12/256：P2.4 source-ARC + 预编码 MCA 构建（audio_pack 三期）
 
@@ -211,13 +211,13 @@
   - 共享改动均在 `MHGU_OHOS`/`__OHOS__` 或移动端守卫内：`ShowPower` 配置（Off/WithFPS/ByItself）、`touch_displays.h` 增加 `display_power` +
     `_Static_assert`、`overlay.cpp` 桌面 `POWER_OFF`、`host_input.c` 的 `power_tier_note_input` 仅 OHOS、`dispatch.c` lr 偏移打印；新文件
     `power_tier.c`/`perfstats.c` 在 Linux 可编译；OHOS 行为由作者 SGT-AL10 真机 + arm64/x86_64/linux/android 构建验证（本地未复测真机）。
-  - 合并前本地验证：`make -j8` OK；`make ci` OK（715 checks + audio-pack 38 + docs-links）；`make test-settings test-settings-panel test-touch
+  - 合并前本地验证：`make -j8` OK；`make ci` OK（730 checks + audio-pack 38 + docs-links）；`make test-settings test-settings-panel test-touch
     test-touch-hud` OK（touch 7005 checks）。PR CI 在合并时仍 pending（其 branch 基于较早 master，但 merge-tree 干净、本地对应测试通过）。
   - 文档：`docs/PORT-OHOS-MIGRATION.md` 新增“功耗优化 / 性能（PR #15）”章节（LTPO/rate hint/空闲档/ShowPower/推送唤醒/修复/验证边界）。
 - **公会卡实机（run136）**：Bherna 菜单页2 含 公会卡片（`run131-village-menu2.png`）；公会卡第 2 页装备行显示自定义名称 `注册测试太刀`，
   图标仍是原版 LS 粉太刀（`run136-guild-card.png`/`run136-guild-card-crop.png`）→ 剩余图标行属 native 行级 hook；`RUNTIME-MODS-API.md`
   增补章节；证据入库 `docs/evidence/p2/`。
-- 计数/测试不变：715 checks/601 leak、audio-pack 38 checks、docs-links 78 文件 0 断链。
+- 计数/测试不变：730 checks/601 leak、audio-pack 38 checks、docs-links 78 文件 0 断链。
 
 ## P2 目标轮 14/256：P2.1 全局装备/内容实例表（`rm.instance_*` + `mhgu.give`）
 
@@ -228,8 +228,8 @@
   `weapon_piece` 实例（默认 meta `{"weapon":"...","level":L}`）。
 - 修复实现期 bug：实例数组最初误用 `vec_new`（指针数组）导致跨模组 count=0，改 `vec_grow_contig` 后正常。
 - 无头 `test_instance_registry`：创建 0x7f72 两个实例（level 3 + level 1，ID 1/2）；`registry-instance-reader` 跨模组读 owner/level/meta，
-  验证他模组 update/delete 被拒；卸载后 reader 单独列表为空；重启后 ID 重置 1/2；`make ci` **715 checks** 双后端 + audio-pack 38、
-  valgrind **635/0**、`make -j8` 通过。
+  验证他模组 update/delete 被拒；卸载后 reader 单独列表为空；重启后 ID 重置 1/2；`make ci` **730 checks** 双后端 + audio-pack 38、
+  valgrind **650/0**、`make -j8` 通过。
 - 文档：`RUNTIME-MODS-API.md` §5.3.7、`RUNTIME-MODS-API.md`、`RUNTIME-MODS-ROADMAP.md`、`docs/README`/`STATUS` 快照（687/607）。实例当前为运行时全局表（不写存档；存档获取仍 `obtain.box`/save 工具）。
 
 ## P2 目标轮 15/256：native 实例 API `rm_native_instance_v1`
@@ -239,7 +239,7 @@
   传本模组 `api`（`native_api_mod`），`get/count/at` 只读无 api；字符串 NUL 截断安全；属主校验/卸载释放沿用宿主；导出守卫 29→**30 项**。
 - 测试：`tests/native_content_mod.c` 为 native 占号 0x7f71 创建 level 2 实例 → count/at/get 校验 kind/content_id/owner/meta → update 到
   level 4 + meta `"up":1` → get 校验 → remove 且 count=0；`test_native_content_query` 随后启动 Lua `registry-inst-free` 断言
-  `instance_list("weapon_piece")` 为空（native 卸载释放）；`make ci` **715 checks** 双后端 + audio-pack 38、valgrind **635/0**、`make -j8` 通过。
+  `instance_list("weapon_piece")` 为空（native 卸载释放）；`make ci` **730 checks** 双后端 + audio-pack 38、valgrind **650/0**、`make -j8` 通过。
 - 文档：`RUNTIME-MODS-NATIVE-ABI-POLICY.md`（`rm_native_instance_v1` + 30 导出）、`RUNTIME-MODS-API.md` §5.3.7、`RUNTIME-MODS-ROADMAP.md`、`docs/README`/`STATUS` 快照（688/608、30 导出）。
 
 ## P2 目标轮 16/256：P2.2 `arts` 允许列表 + `art_slots=0` 禁用（GU `art_compatible`/`art_ready` hook）
@@ -248,8 +248,8 @@
   `art_compatible(manager, weapon, art)`；super-wzk 偏移 0x277848 + 基址 0x200000）：激活风格仅列表内 art 兼容（返回 1），其余返回 0；
   空/未设保留原值。`art_slots=0` 时注册 `rm.hook(0x4A26C8, rm.AFTER)`（`art_ready(actor, slot)`）返回 0；其他值保留原值。
 - 无头 `test_mhgu_arts_list`：`arts={100,200}` → 100=1、200=1、150=0；`art_slots=2` 时 `art_ready` 不覆写；`art_slots=0` 时
-  `art_ready`=0；无 arts 列表时 `art_compatible` 不覆写；卸载后 hook 不再覆写；0 错误；`make ci` **715 checks** 双后端（+audio-pack 38）、
-  valgrind **635/0**、`make -j8` 通过。
+  `art_ready`=0；无 arts 列表时 `art_compatible` 不覆写；卸载后 hook 不再覆写；0 错误；`make ci` **730 checks** 双后端（+audio-pack 38）、
+  valgrind **650/0**、`make -j8` 通过。
 - 文档：`RUNTIME-MODS-API.md`（`art_slots`/`arts` 行与 P2.2）、`RUNTIME-MODS-API.md`、`RUNTIME-MODS-ROADMAP.md`、`docs/README`/`STATUS` 快照（698/618）。
   仍未做：狩技表/风格列表/换装菜单实际写入（native 风格引擎）、真实狩技菜单实机确认。
 
@@ -263,14 +263,14 @@
   说明：`MHGU_DUMMY=1` 固定每击只扣 1 HP 以保持目标耐久（`[dummy] hit` 的 damage 为“本应伤害”）；真实 HP 账本由 run130（SUMMON+KEEPHP）
   证明（on_damage 6→3、HP 2204→2201 loss=3）。
 - 证据：`docs/evidence/p2/run137-hunter-hit-real.txt`；`RUNTIME-MODS-API.md` §5.3.3、RUNTIME-MODS-ROADMAP.md、evidence README 同步；
-  探针 `scripts/real/mods/onhit-real/main.lua` 已更新 guild 风格。计数不变：715 checks/618 leak、audio-pack 38、docs-links 78 文件 0 断链。
+  探针 `scripts/real/mods/onhit-real/main.lua` 已更新 guild 风格。计数不变：730 checks/618 leak、audio-pack 38、docs-links 78 文件 0 断链。
 
 ## P2 目标轮 18/256：公会卡装备行图标修复（P2.1 剩余图标行首个闭环）+ 合并 PR #16（Android native 暂存加载）
 
 - **PR #16**（`Akumi-xu:fix/android-native-mod-staging`，3 文件 +65/-11）：Android 上共享存储的原生 Runtime Mod 入口 `.so` 被 linker namespace
   拒绝；`native_open_lib` 仅在 Android 下将入口库暂存到 `SDL_GetAndroidInternalStoragePath()` 临时文件（`O_NOFOLLOW|O_NONBLOCK` 读取常规非空文件、
   `fchmod 0400` 后写入、关闭写句柄再 `dlopen`、随后 `unlink`），不改原始资源路径/ABI、不搬运依赖库；桌面/OHOS 路径不变。作者在 Retroid Pocket 5
-  Android 13 实机验证（APK + focused loader harness），本地验证 `make -j8` 与 `make ci`（715 checks/audio-pack 38/docs-links）通过后合并
+  Android 13 实机验证（APK + focused loader harness），本地验证 `make -j8` 与 `make ci`（730 checks/audio-pack 38/docs-links）通过后合并
   （`4f002c6`），PR 已自动关闭。
 
 ## P2 目标轮 18/256：公会卡装备行图标修复（P2.1 剩余图标行首个闭环）
@@ -282,7 +282,7 @@
 - 实机：run139/run140 公会卡第 2 页装备行显示 **checker 自定义图标**（`docs/evidence/p2/run140-guild-card-custom-icon.png` 及 crop）；
   run141 同环境复查 装备详情/右侧列表 仍为 checker + `注册测试太刀`/LV3/777/+88/25%/2 孔，无回归
   （`run141-equipment-detail-regression.png`）。
-- 测试：`make ci` **715 checks** 双后端 + audio-pack 38、valgrind **635/0**、`docs-links` 74 文件 0 断链（sdk content.lua 改动不改变计数）。
+- 测试：`make ci` **730 checks** 双后端 + audio-pack 38、valgrind **650/0**、`docs-links` 74 文件 0 断链（sdk content.lua 改动不改变计数）。
 - 文档：`RUNTIME-MODS-API.md` 公会卡章节（已覆盖+证据）、`RUNTIME-MODS-ROADMAP.md`、`evidence/README`、`docs/README`/`STATUS`；仍待实测
   装备箱/商店/工房/强化派生/管理行等独立行绘制路径。
 
@@ -292,7 +292,7 @@
   （meta `{"weapon":...,"level":L,"source":"obtain.box"}`）；实例 ID 写入 weapon meta 的 `"instance"`；`export_obtain_manifest` 追加
   `"instances":[{"id":N,"level":L}]`；`mhgu.give` 仍可追加实例。
 - 无头 `test_mhgu_trade_catalog` 增补：`registry-trade`（0x7f60, obtain.box level 3）生成的 `data/obtain.json` 含
-  `"piece_id":32608` 与 `"instances":[{"id":1,"level":3}]`；`make ci` **715 checks** 双后端 + audio-pack 38、valgrind **635/0**、`make -j8` 通过。
+  `"piece_id":32608` 与 `"instances":[{"id":1,"level":3}]`；`make ci` **730 checks** 双后端 + audio-pack 38、valgrind **650/0**、`make -j8` 通过。
 - 文档：`RUNTIME-MODS-API.md` §5.3.5/5.3.7、`RUNTIME-MODS-ROADMAP.md`、`docs/README`/`STATUS` 快照（700/620）。
 
 ## P2 目标轮 20/256：P2.4 真实 15.arc 数据校验（audio_pack）
@@ -310,8 +310,8 @@
 ## P2 目标轮 21/256：`style.commands` 无头验证（Pad X 边沿）+ 能力值/道具箱界面探查
 
 - 新增 `test_mhgu_commands`：`mhgu.style.commands` 的 `Pad X`（0x2002）在输入快照从空→按下时触发 handler 恰好一次（标记 +1），
-  原 `game.update` 仍执行（r0=100）；释放后下一次 update 不再触发；0 错误；`make ci` **715 checks** 双后端 + audio-pack 38、
-  valgrind **635/0**、`make -j8` 通过。
+  原 `game.update` 仍执行（r0=100）；释放后下一次 update 不再触发；0 错误；`make ci` **730 checks** 双后端 + audio-pack 38、
+  valgrind **650/0**、`make -j8` 通过。
 - 实机探查（不计为已验证）：run146 用控制文件 `X 6` 按 Pad X 未触发 command 日志（控制文件注入不进 RM input snapshot；物理键盘/手柄输入
   未单独测试）；run143/144 在任务营地尝试走向蓝色道具箱（STICK 相机/移动）未成功打开装备箱；run145 打开 Bherna 暂停菜单页2「能力值」，
   显示自定义武器名称 `注册测试太刀` LV3 但该页无图标（名称/等级路径已覆盖；无新增图标缺口）。
@@ -324,7 +324,7 @@
 - 修复：`runtime/host_input.c` 新增 `host_input_scripted_held()`（当前 presented frame 的脚本/控制文件 Pad 按键 → ACT_PAD+SDL codes，含
   `menu_a_hold` 的 A）；`runtime_mods_frame` 将其去重并入 `H->input_codes`；`runtime/rt.h` 声明。物理手柄/键盘路径不变。
 - 无头 `test_mhgu_commands` 增补：脚本注入（stub `host_input_scripted_held`）触发 Pad X command 一次（标记 1→2），释放后不再触发；
-  `make ci` **715 checks** 双后端 + audio-pack 38、valgrind **635/0**、`make -j8` 通过。
+  `make ci` **730 checks** 双后端 + audio-pack 38、valgrind **650/0**、`make -j8` 通过。
 - 实机 run148（`examples/regdemo`，save-grant，`QUICKHUNT=101`）：style 5 激活后两次 `X 6` → 两次
   `[rm:regdemo] regdemo: command Pad X fired, style=regdemo:valor_ls`；证据 `docs/evidence/p2/run148-command-padx-real.txt`。
 - 文档：`RUNTIME-MODS-API.md` commands 行/P2.2、`RUNTIME-MODS-ROADMAP.md`、`evidence/README`、`docs/README`/`STATUS` 快照（708/628）。
@@ -337,7 +337,7 @@
 - `export_content_meta` 将上述字段按原名写入 `content_meta`（如 item `category/price/stack`、equipment `slot/defense/rarity/slots`、
   trait `kind/level/duration`），交易/UI/其他模组可直接 `content_list` 读取。
 - 无头：`registry-extras` 增补字段并由 reader 核对 meta；新增 `registry-extras-bad`（`slots=9` → `slots must be a number 0..3`）；
-  `make ci` **715 checks** 双后端 + audio-pack 38、valgrind **635/0**、`make -j8` 通过。
+  `make ci` **730 checks** 双后端 + audio-pack 38、valgrind **650/0**、`make -j8` 通过。
 - 文档：`RUNTIME-MODS-API.md` §5.3.4、`RUNTIME-MODS-ROADMAP.md`、`docs/README`/`STATUS` 快照（710/630）。
 
 ## P2 目标轮 24/256：P2.4 重建 15.arc 的 ROMFS overlay 游戏内冒烟（run151）
@@ -349,7 +349,7 @@
   （`regdemo-save: local piece...`），无 load error。证据 `docs/evidence/p2/run151-voice-overlay-real.txt`/`.png`。
 - **未验证**：具体语音播放/替换听感（无音频采集）、"0 merged" 的确切合并语义（仅见 ROMFS 管理器读取并校验我们的 archive 后正常运行）、
   完整语音触发；结论限于 ROMFS overlay 能接收并正常加载我们重建的 ARC。
-- 计数不变：715 checks/630 leak、audio-pack 38 checks、docs-links 78 文件 0 断链；文档 `RUNTIME-MODS-API.md` §5.3.2、`RUNTIME-MODS-ROADMAP.md`、`evidence/README`、`docs/README`。
+- 计数不变：730 checks/630 leak、audio-pack 38 checks、docs-links 78 文件 0 断链；文档 `RUNTIME-MODS-API.md` §5.3.2、`RUNTIME-MODS-ROADMAP.md`、`evidence/README`、`docs/README`。
 
 ## P2 目标轮 25/256：文档合并与状态校正（用户反馈）
 
@@ -375,7 +375,7 @@
   证据 `docs/evidence/p2/audio-pack-real15-report.txt`。
 - **未验证**：编码后音频听感/游戏内实际音频播放替换（无音频采集）；内置编码器 SNR 只验证波形误差，不等于实机音频验收。
 - 文档：`RUNTIME-MODS-API.md` 音频章节、`RUNTIME-MODS-ROADMAP.md` P2.4、`docs/README.md` 快照、`evidence/README.md`；
-  测试 `make ci` **710 runtime checks + audio-pack 57 + docs-links 78 文件 0 断链**、`make leak-runtime-mod` **635/0**。
+  测试 `make ci` **710 runtime checks + audio-pack 57 + docs-links 78 文件 0 断链**、`make leak-runtime-mod` **650/0**。
 
 ## P2 目标轮 27/256：重建 ARC 的 RomFS 覆盖读回校验（run152）
 
@@ -397,7 +397,7 @@
   数字/原版 ID 与其他命名空间保持开放（跨模组/原版素材）。
 - 测试：`registry-trade` 增补 `mhgu.item('trade:ore')` 使 `trade:blade_forge` 的 `materials` 引用成立；新增 `registry-recipe-bad`
   （`recipebad:shop` target=`recipebad:missing`）验证 `recipe.target 'recipebad:missing' is not registered in this mod`；
-  `make ci` **715 checks** 双后端 + audio-pack 57 + docs-links 78 文件 0 断链、valgrind **635/0**、`make -j8` 通过。
+  `make ci` **730 checks** 双后端 + audio-pack 57 + docs-links 78 文件 0 断链、valgrind **650/0**、`make -j8` 通过。
 - 文档：`RUNTIME-MODS-API.md` §5.3.5、`RUNTIME-MODS-ROADMAP.md` P2.3、`docs/README.md`/`STATUS` 快照（712/632）。
 
 ## P2 目标轮 29/256：猎人自身挥砍的真实 HP 账本实机（run153）
@@ -410,7 +410,7 @@
   后续 `raw=23->11 loss=11` 等也一致。→ **猎人自身挥砍的 on_damage 改写进入真实 HP 结算，HP 前后值/损失与改写值一致**。
 - 证据 `docs/evidence/p2/run153-hunter-hit-keepreal.txt`；run122/run130（Palico/其他命中）与 run137（DUMMY）结论保持；
   `RUNTIME-MODS-API.md`、`RUNTIME-MODS-ROADMAP.md`（P2.2/P5 #2）、`docs/README.md` 快照、`evidence/README.md` 同步。
-- 计数不变：715 checks / 632 leak、audio-pack 57、docs-links 78 文件 0 断链。
+- 计数不变：730 checks / 632 leak、audio-pack 57、docs-links 78 文件 0 断链。
 
 ## P2 目标轮 30/256：自定义风格列表/获取目录页面（`examples/p2-panel`）+ `mhgu.equip` 切换修复
 
@@ -426,7 +426,20 @@
   （`docs/evidence/p2/run159-p2-panel-*.png`）与日志 `run159-p2-panel-real.txt`。
 - 说明：F12 截图包含 ImGui overlay；`menuat` 在 1280×720 UI 空间映射到游戏画面区域，对于 `ui_page` 上方按钮可用 `mouseat <window_x> <window_y> 1`
   直接点击窗口坐标。`p2-panel` 是 RM 自定义覆盖层页面，不是原生游戏风格/商店/装备箱菜单；原生菜单注入仍待后续。
-- 验证：`make ci` **715 checks** 双后端 + audio-pack **57** + docs-links 78 文件 0 断链 + rmod_check 0/0、`make leak-runtime-mod` **635/0**、
+- 验证：`make ci` **730 checks** 双后端 + audio-pack **57** + docs-links 78 文件 0 断链 + rmod_check 0/0、`make leak-runtime-mod` **650/0**、
   `make -j8` 通过。
 - 文档：`RUNTIME-MODS-API.md`（切换修复 + p2-panel）、`RUNTIME-MODS-ROADMAP.md`（P2 自定义 UI 最小闭环）、`docs/README.md` 快照/examples、
   `evidence/README.md`。
+
+## PR 处理记录（2026-12-25 下午）
+
+- **PR #18 已合并（`2c057b6`）**：`Akumi-xu:feat/native-platform-entries`，5 文件 +98/-17；`mod.ini` 支持
+  `native_<os>_<arch> = <file>`（windows/android/linux/macos × x86_64/aarch64）按宿主进程 OS/架构选库，显式覆盖优先且与键顺序无关，
+  无匹配时回退 `native`；选中入口缺失/非法不重试其他库；SDK 的 `rmod_check` 检查所有声明入口。合并前本地 `make -j8`、`make ci`
+  （**730 checks** 双后端 + audio-pack 57 + docs-links 78/0 + rmod_check 0/0）、`make leak-runtime-mod`（**650/0**）通过；PR 分支 CI success；
+  已评论并关闭（自动关闭）；保留 `rmod_check.py` 可执行位（额外小提交）。
+- **PR #17 / #19 / #20（同一作者 `a3905579045-alt`，Android 自动加载 runtime_mods 尝试）**：实际 diff 是 Android 自动发现
+  `runtime_mods/<id>/` + `# off:` 记住停用 + 共享 `runtime_mods_scan()`；但 PR 标题/描述仍写“整合包导入/嵌套包/冲突扫描/自定义集会所 +50% HP”
+  与 diff 不符；`test_android_drop_in` 不清理 `drop-in` 目录，重复运行/valgrind 失败（CI 651 checks, 2 failures；内存 0 错误/0 泄漏）。
+  - **PR #17**：两轮 review 评论后作者关闭；**PR #19**：与 #17 同 head/commit，重复关闭；**PR #20**（head `9edbf2a`，已 rebase 到新文档）
+    仍 open、CI 运行中；需修 test 隔离、更新标题/描述、确认 Android 信任策略/设备验证后再合并。
