@@ -660,7 +660,7 @@ $(O)/rt/binding_view.o: runtime/binding_view.cpp runtime/binding_view.h runtime/
 	@mkdir -p $(dir $@)
 	$(CXX) $(IMGUIFLAGS) $(IMGUI_VK_INC) -Wall -Iruntime -c $< -o $@
 
-$(O)/rt/overlay.o $(O)/rt/touch_hud.o: runtime/touch_displays.h runtime/touch.h runtime/settings_panel.h runtime/settings_locale.h runtime/config.h
+$(O)/rt/overlay.o $(O)/rt/touch_hud.o: runtime/touch_displays.h runtime/touch.h runtime/settings_panel.h runtime/settings_locale.h runtime/config.h runtime/perfstats.h
 $(O)/rt/touch_hud.o: runtime/touch_hud.cpp runtime/touch_hud.h runtime/touch_icons.h runtime/hle/input_view.h
 	@mkdir -p $(dir $@)
 	$(CXX) $(IMGUIFLAGS) -Wall -Iruntime -c $< -o $@

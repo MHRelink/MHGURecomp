@@ -156,36 +156,33 @@ static void ime_detach(void) {
     fprintf(stderr, "[ime] detached\n");
 }
 
-// The game does not call us when its text box opens: textinput_active() / overlay_wants_text() are the state the
-// runtime itself polls for SDL_StartTextInput, so watch them.
-static void *ime_watch(void *arg) {
-    (void)arg;
-    bool was = false;
-    extern void ohos_ui_request(int what, const char *from, const char *to, bool running);
-    for (;;) {
-        bool want = g_enabled && (textinput_active() || overlay_wants_text());
-        if (want != was) {
-            // The C API Attach needs a UIContext/focus that only the ArkTS UI thread has. Ask the shell to
-            // attach/detach the system keyboard through @ohos.inputMethod; it forwards text back through imeInput().
-            ohos_ui_request(22, want ? "1" : "0", "", want);
-            fprintf(stderr, "[ime] requested ArkTS keyboard want=%d\n", (int)want);
-            was = want;
-        }
-        usleep(100 * 1000);
-    }
-    return NULL;
+// Pushed by textinput.c's ime_notify (begin/end, and textinput_update crossing the screen-keyboard line):
+// no polling thread — the state arrives when it changes, and idle costs no wakeups.
+static bool ime_was = false;
+extern void ohos_ui_request(int what, const char *from, const char *to, bool running);
+static void ime_push(bool want) {
+    // The C API Attach needs a UIContext/focus that only the ArkTS UI thread has. Ask the shell to
+    // attach/detach the system keyboard through @ohos.inputMethod; it forwards text back through imeInput().
+    if (want == ime_was) return;
+    ohos_ui_request(22, want ? "1" : "0", "", want);
+    fprintf(stderr, "[ime] requested ArkTS keyboard want=%d\n", (int)want);
+    ime_was = want;
 }
+
+static void ime_state_notify(bool on) { ime_push(on && g_enabled); }
 
 void ohos_ime_start(void) {
     static bool started;
     if (started) return;
     started = true;
-    pthread_t t;
-    if (pthread_create(&t, NULL, ime_watch, NULL) == 0) pthread_detach(t);
+    textinput_set_ime_notify(ime_state_notify);
 }
 
 // ArkTS: 0 = off (the launcher's page is not the game's), 1 = on.
 void ohos_ime_set_enabled(int on) {
     g_enabled = on != 0;
-    if (!g_enabled) ime_detach();
+    if (!g_enabled) {
+        ime_detach();
+        ime_push(false);   // (a field open while the page goes away: retract the keyboard request too)
+    }
 }

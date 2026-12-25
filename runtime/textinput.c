@@ -29,6 +29,14 @@ static void post(int ev) {
     if (ev > g_event) g_event = ev;
 }
 
+// IME state push (the shell's system keyboard, ohos_ime.c): begin/end push right away so the keyboard
+// comes up with the entry instead of on the next textinput_update pass, and update pushes when the
+// "wants the screen keyboard" line is crossed (the menus' text editors never call begin/end). The
+// receiver de-duplicates, so a double push is harmless. Registered by ohos_ime_set_ime_notify().
+static void (*g_ime_notify)(bool) = NULL;
+void textinput_set_ime_notify(void (*fn)(bool)) { g_ime_notify = fn; }
+static void ime_notify(bool on) { if (g_ime_notify) g_ime_notify(on); }
+
 void textinput_begin(const char *initial, int max_chars) {
     pthread_mutex_lock(&g_lock);
     g_active = true;
@@ -36,6 +44,7 @@ void textinput_begin(const char *initial, int max_chars) {
     g_event = TI_NONE;
     snprintf(g_text, sizeof g_text, "%s", initial ? initial : "");
     pthread_mutex_unlock(&g_lock);
+    ime_notify(true);
     LOG("[textinput] text entry (up to %d characters, \"%s\"): type, Enter confirms, Escape cancels\n", max_chars,
         initial ? initial : "");
 }
@@ -45,6 +54,7 @@ void textinput_end(void) {
     g_active = false;
     g_event = TI_NONE;
     pthread_mutex_unlock(&g_lock);
+    ime_notify(false);
 }
 
 int textinput_poll(char *out, size_t size, int *chars) {
@@ -146,6 +156,9 @@ void textinput_update(void) {
     // let go, and Confirm on the Save / Exit questions came back as Back, the menu again instead of closing (issue #467).
     static bool screen_keyboard = true;
     bool screen = textinput_active() || overlay_wants_text();
+    // (the shell's keyboard follows this same line: menu text editors cross it without begin/end)
+    static bool ime_had = false;
+    if (screen != ime_had) { ime_had = screen; ime_notify(screen); }
     if (screen != screen_keyboard) {
         if (g_window_on) SDL_StopTextInput(w), g_window_on = false;  // (before the hint changes: a shown keyboard hides)
 #if defined(__ANDROID__) || defined(__OHOS__)

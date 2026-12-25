@@ -40,6 +40,9 @@
 #include "hle/mousecam.h"
 #include "keymap.h"
 #include "lock_on.h"
+#ifdef MHGU_OHOS
+#include "power_tier.h"  // idle frame-rate tier: real input lifts it at once
+#endif
 #ifdef MHGU_DUAL_SCREEN
 #include "net/net.h"
 #include "nvn/vulkan/bottom_hud.h"
@@ -1547,6 +1550,23 @@ static bool android_touch_event(const SDL_Event *e) {
 void host_input_event(const SDL_Event *e) {
 #if defined(__ANDROID__) || defined(__OHOS__)
     if (android_touch_event(e)) return;
+#endif
+#ifdef MHGU_OHOS
+    // idle frame-rate tier (runtime/power_tier.c): any real input lifts it at once
+    switch (e->type) {
+    case SDL_EVENT_KEY_DOWN:
+    case SDL_EVENT_MOUSE_MOTION:
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_FINGER_DOWN:
+    case SDL_EVENT_FINGER_MOTION:
+    case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+        power_tier_note_input();
+        break;
+    case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+        if (e->gaxis.value > 24000 || e->gaxis.value < -24000) power_tier_note_input();
+        break;
+    default: break;
+    }
 #endif
     bool touch = touch_mouse(e), mouse_on = config_live_mouse_input();
     if (e->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {

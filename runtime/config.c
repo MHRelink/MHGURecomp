@@ -420,6 +420,7 @@ static const char DEFAULT_INI[] =
     "; Off, Celsius, Fahrenheit\n"
     "; Default: Off\n"
     "ShowTemperature = Off\n"
+    "ShowPower = Off\n"
     "\n"
     "; Framerate cap\n"
     "; Between 30 and 240\n"
@@ -1112,6 +1113,7 @@ const ConfigSetting g_settings[] = {
     ON_OFF("Performance", "ShowFPS", show_fps, false),
     {"Performance", "ShowBattery", SET_CHOICE, F(show_battery), 0, 0, 0, "Off,WithFPS,ByItself", NULL, false, ERR_MISC},
     {"Performance", "ShowTemperature", SET_CHOICE, F(show_temperature), 0, 0, 0, "Off,Celsius|C,Fahrenheit|F", NULL, false, ERR_MISC},
+    {"Performance", "ShowPower", SET_CHOICE, F(show_power), 0, 0, 0, "Off,WithFPS,ByItself", NULL, false, ERR_MISC},
     {"Performance", "FPS|FrameRate", SET_INT, F(fps), 0, 30, 240, NULL, NULL, false, ERR_MISC},
     {"Performance", "VSync", SET_CHOICE, F(vsync), 0, 0, 0, "Off|0|false|no,On|lowlatency|1|true|yes,Smooth|fifo|2", NULL, false,
      ERR_VSYNC},

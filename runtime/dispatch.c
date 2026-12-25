@@ -648,8 +648,8 @@ void rt_fault_report(const char *what, uint64_t fa, uint64_t pc, uint64_t lr) {
     if (!ls) ls = plat_symbol(lr, &lo);
     LOG("\n*** %s accessing %#llx", what, (unsigned long long)fa);
     if (fa >= GUEST_BASE && fa < GUEST_BASE + GUEST_SPACE) LOG(" (guest %08llx)", (unsigned long long)(fa - GUEST_BASE));
-    LOG("\n    host pc %llx (%s+%llx)\n    host lr %llx (%s)\n", (unsigned long long)pc, ps ? ps : "?",
-            (unsigned long long)po, (unsigned long long)lr, ls ? ls : "?");
+    LOG("\n    host pc %llx (%s+%#llx)\n    host lr %llx (%s+%#llx)\n", (unsigned long long)pc, ps ? ps : "?",
+            (unsigned long long)po, (unsigned long long)lr, ls ? ls : "?", (unsigned long long)lo);
     engine_modules_report();
     const char *rm_native = runtime_mods_native_crash();
     if (rm_native) {

@@ -17,7 +17,9 @@ void ohos_perf_init(const char *bundle_name, const char *app_version);
 // Window output size, current frame rate setting, anti-aliasing on: sent as ConfigInfo (UpdateConfigInfo).
 void ohos_perf_config(int width, int height, int fps, bool anti_aliasing);
 // The game's scene heartbeat (runtime/hle/vi.c): updates the scene's frame rate and duration once a second.
-void ohos_perf_tick(int fps);
+// `idle` says the power tier has dropped the cap (nothing is happening): the shadow/particle flags and the
+// frame rate go down with it, so the system's resource plan follows the tier instead of the ini's setting.
+void ohos_perf_tick(int fps, bool idle);
 
 #ifdef __cplusplus
 }

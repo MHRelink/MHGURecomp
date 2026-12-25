@@ -267,3 +267,10 @@ void mhgu_ohos_thermal(int temp_tenths, int level) {
     SDL_SetAtomicInt(&g_temp_tenths, temp_tenths);
     SDL_SetAtomicInt(&g_thermal_level, level);
 }
+
+// [Performance] ShowPower (runtime/perfstats.c): the same 1 s shell poll also reads the battery's
+// voltage, current and charge status, because the OHOS SDK exposes none of them to native code either.
+#include "../perfstats.h"
+void mhgu_ohos_set_device_stats(int uv, int ma, int charge_state) {
+    perfstats_sample(uv, ma, charge_state);
+}

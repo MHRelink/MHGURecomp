@@ -51,6 +51,7 @@ static SDL_AtomicInt live_hdr_saturation = {0x42480000}, live_hdr_highlight_satu
 // [Performance]
 static SDL_AtomicInt show_fps;
 static SDL_AtomicInt show_battery;
+static SDL_AtomicInt show_power;
 static SDL_AtomicInt show_temperature;
 static SDL_AtomicInt live_fps;
 static SDL_AtomicInt live_vsync = {1};
@@ -273,6 +274,7 @@ void config_store_loaded(const Config *c) {
     SDL_SetAtomicInt(&menu_chord, c->menu_chord);
     SDL_SetAtomicInt(&title_back_exit, c->title_back_exit);
     SDL_SetAtomicInt(&show_battery, c->show_battery);
+    SDL_SetAtomicInt(&show_power, c->show_power);
     SDL_SetAtomicInt(&show_temperature, c->show_temperature);
 }
 void config_runtime_init(const Config *effective) {
@@ -287,6 +289,7 @@ void config_runtime_init(const Config *effective) {
     }
 }
 float config_live_fps(void) { return get_float(&live_fps); }
+bool config_runtime_ready(void) { return runtime_ready; }
 void config_set_live_hdr(int on) { SDL_SetAtomicInt(&live_hdr, on != 0); }  // (debug: the control file's "hdr")
 void config_set_live_fps(float f) { set_float(&live_fps, f < 30 ? 30 : f > 240 ? 240 : f); }  // (debug: the control file's "fps")
 float config_live_fov(void) { return get_float(&live_fov); }
@@ -443,6 +446,7 @@ bool config_confirm_exit(void) { return SDL_GetAtomicInt(&confirm_exit) != 0; }
 bool config_menu_chord(void) { return SDL_GetAtomicInt(&menu_chord) != 0; }
 bool config_title_back_exit(void) { return SDL_GetAtomicInt(&title_back_exit) != 0; }
 int config_show_battery(void) { return SDL_GetAtomicInt(&show_battery); }
+int config_show_power(void) { return SDL_GetAtomicInt(&show_power); }
 int config_show_temperature(void) { return SDL_GetAtomicInt(&show_temperature); }
 bool config_show_fps(void) { return SDL_GetAtomicInt(&show_fps) != 0; }
 bool config_restart_required(const Config *c) {

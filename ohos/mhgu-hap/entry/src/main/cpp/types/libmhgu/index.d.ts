@@ -11,6 +11,7 @@ export const wheel: (notches: number) => number;
 export const pullError: () => string;
 export const appEvent: (state: number) => number;
 export const takeCloudRequest: () => string;
+export const setWakeup: (cb: () => void) => boolean;
 export const cloudSnapshot: () => ArrayBuffer;
 export const iniGet: (section: string, key: string) => string;
 export const iniSet: (section: string, key: string, value: string) => number;
@@ -23,4 +24,8 @@ export const getEnv: (key: string) => string;
 
 // ArkTS 每 2 秒推送电池温度(0.1°C)与 thermal level（overlay 温度显示）
 export const thermal: (tempTenths: number, level: number) => void;
+export const setDeviceStats: (uv: number, ma: number, chargeState: number) => void;
+export const setPowerTierNotify: (cb: () => void) => void;
+export const getPowerTier: () => number;
+export const setPowerTierEnabled: (on: number) => void;
 export const zipInflate: (data: ArrayBuffer, maxOut?: number) => ArrayBuffer;

@@ -6,6 +6,7 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { pasteboard, batteryInfo, thermal } from '@kit.BasicServicesKit';
 import { inputMethod } from '@kit.IMEKit';
 import { router } from '@kit.ArkUI';
+import { displaySync } from '@kit.ArkGraphics2D';
 import mhgu from 'libmhgu.so';
 import { parseUiRequest, executeUiRequest } from '../common/UiRequests';
 import { uploadSnapshot, snapshotName } from '../common/CloudArchive';
@@ -123,6 +124,12 @@ struct Index {
   private compW: number = 0; // XComponent 的 vp 尺寸，触摸归一到 0..1 用
   private compH: number = 0;
   private cloudTimer: number = -1;
+  // LTPO 期望帧率上报（手册 P2）：只 setExpectedFrameRateRange + start，绝不 on('frame')——
+  // 帧回调会让 ArkTS 主线程每帧被唤醒，反而增耗。游戏自己限帧，这里只告诉屏幕别空跑 120Hz。
+  private rateSync: displaySync.DisplaySync | undefined = undefined;
+  // 旋转/全屏动画会连续触发 onAreaChange，没防抖就反复重建 swapchain（手册 P10：实测 300+ 掉帧峰值）
+  private resizeTimer: number = -1;
+  @StorageProp('pollsCtl') @Watch('onPollsCtl') pollsCtl: number = 0;
 
   aboutToAppear(): void {
     const c = this.getUIContext().getHostContext() as common.UIAbilityContext;
@@ -131,6 +138,10 @@ struct Index {
     this.offerCrashLog(c);
     this.bootstrap();
     this.pollCloud();
+    // 前后台跟随：EntryAbility 的 onForeground/onBackground 对 pollsCtl 做 ++，
+    // @StorageProp 让页面在值变化时走 applyPollsActive（1=前台，偶数/0=后台，取自 inForeground）。
+    AppStorage.setOrCreate<boolean>('inForeground', true);
+    AppStorage.setOrCreate<number>('pollsCtl', 0);
   }
 
   aboutToDisappear(): void {
@@ -138,10 +149,64 @@ struct Index {
   }
 
   // 设置面板的 MHGU CLOUD 行由 native 置标志；取到存档路径后进入独立云面板页。
-  private pollCloud(): void {
-    if (this.cloudTimer >= 0) return;
-    this.cloudTimer = setInterval(() => {
-      try {
+  private reportFrameRate(): void {
+    // 上报当前有效帧率上限：功耗档位（power_tier.c）会动态压它（闲置 30fps），native 变档时会
+    // 经 setPowerTierNotify 唤醒这里重报；ini 读不到时退回档位查询，再退回 60。
+    let fps = 60;
+    try {
+      const tier: number = mhgu.getPowerTier();
+      const v = parseInt(mhgu.iniGet('Performance', 'FPS'));
+      fps = v >= 30 && v <= 240 ? v : 60;
+      if (tier >= 30 && tier < fps) fps = tier;
+    } catch (e) { try { fps = mhgu.getPowerTier(); } catch (e2) { fps = 60; } }
+    const mn = fps >= 60 ? 45 : (fps >= 30 ? 24 : 30);
+    if (this.rateSync === undefined) this.rateSync = displaySync.create();
+    this.rateSync.setExpectedFrameRateRange({ min: mn, expected: fps, max: fps });
+    this.rateSync.start();   // 只 start：手册实测无帧回调也能生效
+  }
+
+  private stopFrameRate(): void {
+    if (this.rateSync === undefined) return;
+    try { this.rateSync.stop(); } catch (e) { /* already stopped */ }
+    this.rateSync = undefined;
+  }
+
+  private onPollsCtl(): void {
+    const fg: boolean = AppStorage.get<boolean>('inForeground') !== false;
+    this.applyPollsActive(fg ? 1 : 0);
+  }
+
+  // 前后台切换时跟随（AppStorage 由 EntryAbility 的 onForeground/onBackground 维护）。
+  // 手册 P5：切后台停 idle 轮询（请求兜底/热/错误），帧率上报一并撤；联机保活在 native 侧不受影响。
+  private pollsActive: number = 1;
+  private applyPollsActive(on: number): void {
+    if (on === this.pollsActive) return;
+    this.pollsActive = on;
+    if (on !== 0) {
+      this.reportFrameRate();
+      this.pollCloud();                       // 重建兜底定时器
+      if (this.playing) {
+        this.errTimer = setInterval(() => this.pollError(), 1500);
+        this.startThermalPoll();
+      }
+    } else {
+      this.stopFrameRate();
+      if (this.cloudTimer >= 0) { clearInterval(this.cloudTimer); this.cloudTimer = -1; }
+      if (this.errTimer >= 0) { clearInterval(this.errTimer); this.errTimer = -1; }
+      this.stopThermalPoll();
+    }
+  }
+
+  private thermalTimer: number = -1;
+  private stopThermalPoll(): void {
+    if (this.thermalTimer >= 0) { clearInterval(this.thermalTimer); this.thermalTimer = -1; }
+  }
+
+  // 手册 P3：native 请求到达时主动唤醒（mhgu.setWakeup），不再 500ms 常驻轮询。
+  // 低频兜底定时器仍保留：老 core 没有 wakeup 钩子时它就是唯一的取请求通道（200ms，比原来省一半唤醒；
+  // 新 core 下每次真实请求都会先收到即时唤醒，这个定时器绝大多数时候是空转兜底）。
+  private drainCloud(): void {
+    try {
         const path: string = mhgu.takeCloudRequest();
         if (path.length > 0) {
           router.pushUrl({ url: 'pages/Cloud', params: { system: path, saveDir: this.saveDir } });
@@ -179,23 +244,51 @@ struct Index {
             try { mhgu.finishUiRequest(r.result); } catch (e) { /* ignore */ }
           });
         }
-      } catch (e) { /* core 还没起来时忽略，下一轮继续轮询 */ }
-    }, 500);
+    } catch (e) { /* core 还没起来时忽略，下一轮继续轮询 */ }
   }
 
-// 每 2 秒把电池温度(0.1°C)与 thermal level 推给 native（batteryInfo.batteryTemperature +
-// thermal.getLevel()）。游戏 overlay 的温度显示设置（显示设置页的 Temperature）从这里拿数据。
+  private pollCloud(): void {
+    if (this.cloudTimer >= 0 || this.cloudPushed) return;
+    // native 有推送钩子（新 core）：请求一到就调 drainCloud，不再需要定时器。老 core 返回 false，
+    // 退回 200ms 兜底定时器——那是有钩子之前唯一能取到请求的通道。
+    let pushed = false;
+    try { pushed = mhgu.setWakeup(() => { this.drainCloud(); }); } catch (e) { /* 老 core 没有这个入口 */ }
+    if (pushed) { this.cloudPushed = true; return; }
+    this.cloudTimer = setInterval(() => { this.drainCloud(); }, 200);
+  }
+  private cloudPushed: boolean = false;
+
+// 每 1 秒把设备统计推给 native（手册 P 系）：温度/thermal（HUD 温度显示）+ 电池电压/电流/充电状态
+// （功耗监控，ShowPower 设置）。电量计本身约 1s 更新，采再快也不会更实时。后台停（applyPollsActive）。
+// 这两个设置都关着时整条轮询不跑：没有人会读这些数，每秒三次系统调用白花（改设置后重进游戏生效）。
+private needsDeviceStats(): boolean {
+  try {
+    const t: string = mhgu.iniGet('Performance', 'ShowTemperature').trim();
+    if (t.length > 0 && t !== 'Off') return true;
+    const p: string = mhgu.iniGet('Performance', 'ShowPower').trim();
+    return p.length > 0 && p !== 'Off';
+  } catch (e) { return true; }   // 读不到就照旧轮询，宁可多花也别让 HUD 空着
+}
+
 private startThermalPoll(): void {
+  this.stopThermalPoll();
+  if (!this.needsDeviceStats()) return;
   const tick = (): void => {
     try {
       const t: number = batteryInfo.batteryTemperature;   // 0.1 °C
       let level: number = -1;
       try { level = thermal.getLevel() as number; } catch (e) { /* 部分设备没有 thermal */ }
       mhgu.thermal(t, level);
+      try {
+        const uv: number = batteryInfo.voltage;           // µV
+        const ma: number = batteryInfo.nowCurrent;        // mA（充电为正）
+        const st: number = batteryInfo.chargingStatus as number;  // 0未知/1充电/2放电/3充满，直接透传
+        mhgu.setDeviceStats(uv, ma, st);
+      } catch (e) { /* 模拟器/老镜像没有电压电流字段：native 侧按丢样处理 */ }
     } catch (e) { /* 读不到就保持 native 侧的 INT_MIN（不显示） */ }
   };
   tick();
-  setInterval(tick, 2000);
+  this.thermalTimer = setInterval(tick, 1000);
 }
 
   // 游戏内输入框要弹/收系统输入法（native C API Attach 在这台设备上因缺 UI 焦点返回 NULL_POINTER，
@@ -717,6 +810,10 @@ private startThermalPoll(): void {
       mhgu.setEnv('MHGU_GAME_DIR', this.gameDir);
       this.errTimer = setInterval(() => this.pollError(), 1500);
       this.startThermalPoll();
+      this.reportFrameRate();   // LTPO 期望帧率（手册 P2）：ini 已加载，之后改设置重进游戏会重新上报
+      try {
+        mhgu.setPowerTierNotify(() => { this.reportFrameRate(); });  // 功耗档位变化 → 同步上报
+      } catch (e) { /* 老 core 没有这个入口 */ }
       mhgu.setEnv('MHGU_SAVE_DIR', this.saveDir);
       hilog.info(DOMAIN, TAG, 'direct home=%{public}s game=%{public}s', home, this.gameDir);
     } catch (e) {
@@ -1017,7 +1114,9 @@ private startThermalPoll(): void {
       if (w > 0) this.compW = w;
       if (h > 0) this.compH = h;
     } catch (e) { /* 尺寸拿不到就退回 1：坐标会被夹到边界，不至于崩 */ }
-    this.onSurface('area');
+    // 120ms 防抖（手册 P10）：尺寸字段即时更新供触摸映射，swapchain 重建等动画收尾
+    if (this.resizeTimer >= 0) clearTimeout(this.resizeTimer);
+    this.resizeTimer = setTimeout(() => { this.resizeTimer = -1; this.onSurface('area'); }, 120);
   }
 
   private canEnter(): boolean {

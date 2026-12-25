@@ -15,7 +15,9 @@ inline bool phone() { return ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_IsTou
 inline constexpr const char *windows[] = {"FPS##counter", "Battery##counter", "Temperature##counter"};
 inline constexpr const char *labels[] = {"FPS counter", "Battery indicator", "Temperature"};
 
-inline ImVec2 default_pos(int id) { return ImVec2(10, id == TOUCH_DISPLAY_BATTERY ? 50 : 10); }
+inline ImVec2 default_pos(int id) {
+    return ImVec2(10, id == TOUCH_DISPLAY_BATTERY ? 50 : id == TOUCH_DISPLAY_POWER ? 90 : 10);
+}
 
 inline ImVec2 fit(ImVec2 pos, ImVec2 size) {
     const ImVec2 screen = ImGui::GetIO().DisplaySize;
@@ -68,6 +70,7 @@ struct Frames {
             append(id);
             if (id == TOUCH_DISPLAY_FPS) {
                 if (c.battery == BATTERY_WITH_FPS) append(TOUCH_DISPLAY_BATTERY);
+                if (c.power == POWER_WITH_FPS) append(TOUCH_DISPLAY_POWER);
                 if (c.temperature != TEMP_OFF) append(TOUCH_DISPLAY_TEMP);
             }
             const float width = ImGui::GetFont()->CalcTextSizeA(fs, FLT_MAX, 0, box.label.c_str()).x;
@@ -80,6 +83,7 @@ struct Frames {
         if (c.fps) add(TOUCH_DISPLAY_FPS);
         else if (c.temperature != TEMP_OFF) add(TOUCH_DISPLAY_TEMP);
         if (c.battery == BATTERY_ALONE) add(TOUCH_DISPLAY_BATTERY);
+        if (c.power == POWER_ALONE) add(TOUCH_DISPLAY_POWER);
     }
 
     int hit(ImVec2 point) const {

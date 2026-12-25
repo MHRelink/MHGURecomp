@@ -77,6 +77,7 @@ extern "C" {
 #include "settings_panel.h"
 #include "touch.h"
 #include "touch_hud.h"
+#include "perfstats.h"
 #include "touch_displays.h"
 
 extern "C" volatile uint64_t g_present_count;  // (runtime/rt.h: frames the game presented)
@@ -1287,20 +1288,35 @@ static void draw_fps(uint64_t now) {
         t0 = now, f0 = frames;
     }
 #if defined(__ANDROID__) || defined(__OHOS__)  // (a phone's battery and temperature: mobile-only settings)
-    int battery = config_show_battery(), unit = config_show_temperature();
+    int battery = config_show_battery(), unit = config_show_temperature(), power = config_show_power();
     char temps[16];
     bool have_temps = unit != TEMP_OFF && temperature_text(unit, temps, sizeof temps);
 #else
-    int battery = BATTERY_OFF;
+    int battery = BATTERY_OFF, power = POWER_OFF;
     char temps[1] = "";
     bool have_temps = false;
 #endif
     char charge[32];
     bool have_charge = battery != BATTERY_OFF && battery_text(now, charge, sizeof charge);
+    // [Performance] ShowPower: the battery's draw in watts, "chg" while the charger is in. The gauge is the
+    // battery's side, so the number is only meaningful while unplugged (perfstats.c smooths it).
+    char pwr[16] = "";
+    bool have_pwr = false;
+    if (power != POWER_OFF) {
+        double w = perfstats_watts();
+        if (w >= 0) {
+            snprintf(pwr, sizeof pwr, "%.1f W", w);
+            have_pwr = true;
+        } else if (perfstats_charging()) {
+            snprintf(pwr, sizeof pwr, "chg");
+            have_pwr = true;
+        }
+    }
     const bool show_fps = config_show_fps();
     if (show_fps) {
         if (TouchDisplays::begin(TOUCH_DISPLAY_FPS)) {
-            if (have_charge && battery == BATTERY_WITH_FPS) ImGui::Text("%.0f FPS  %.1f ms  %s", fps, ms, charge);
+            if (have_pwr && power == POWER_WITH_FPS) ImGui::Text("%.0f FPS  %.1f ms  %s", fps, ms, pwr);
+            else if (have_charge && battery == BATTERY_WITH_FPS) ImGui::Text("%.0f FPS  %.1f ms  %s", fps, ms, charge);
             else ImGui::Text("%.0f FPS  %.1f ms", fps, ms);
             if (have_temps) ImGui::TextUnformatted(temps);
         }
@@ -1311,6 +1327,11 @@ static void draw_fps(uint64_t now) {
     }
     if (have_charge && battery == BATTERY_ALONE) {
         if (TouchDisplays::begin(TOUCH_DISPLAY_BATTERY, show_fps || have_temps)) ImGui::Text("%s", charge);
+        ImGui::End();
+    }
+    if (have_pwr && power == POWER_ALONE) {
+        if (TouchDisplays::begin(TOUCH_DISPLAY_POWER,
+                                 show_fps || have_temps || (have_charge && battery == BATTERY_ALONE))) ImGui::Text("%s", pwr);
         ImGui::End();
     }
 }

@@ -51,8 +51,11 @@ static const char *const s_zone_keys[HUD_TOUCH_COUNT] = {
 };
 
 static const char *const s_display_keys[TOUCH_DISPLAY_COUNT] = {
-    "display_fps", "display_battery", "display_temperature",
+    "display_fps", "display_battery", "display_temperature", "display_power",
 };
+// (one key per TOUCH_DISPLAY_*: a short initializer would leave the rest NULL and touch_layout_load's strcmp
+// would walk into address 0)
+_Static_assert(sizeof s_display_keys / sizeof s_display_keys[0] == TOUCH_DISPLAY_COUNT, "a key per display");
 
 enum { ANCHOR_LEFT, ANCHOR_RIGHT, ANCHOR_CENTER };
 

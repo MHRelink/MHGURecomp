@@ -64,7 +64,7 @@ static bool g_tried, g_ready;
 static GamePerformance_ConfigInfo *g_cfg;
 static GamePerformance_SceneInfo *g_scene;
 static int g_w, g_h, g_rate;
-static bool g_aa;
+static bool g_aa, g_idle_cfg, g_idle_sent;
 static int64_t g_scene_t0, g_last_tick;
 
 static int64_t now_ms(void) {
@@ -132,12 +132,16 @@ void ohos_perf_init(const char *bundle_name, const char *app_version) {
     g_scene_t0 = g_last_tick = now_ms();
 }
 
+// The picture plan the system is told about: resolution, frame rate, anti-aliasing, and - while the power tier
+// has the cap down - shadows and particles off. A tier drop is exactly the case where the system should stop
+// planning for the full-quality picture, so the flags travel with the frame rate instead of staying at true.
 void ohos_perf_config(int width, int height, int fps, bool anti_aliasing) {
     g_w = width;
     g_h = height;
     g_rate = fps;
     g_aa = anti_aliasing;
     if (!g_ready || !g_cfg || width <= 0 || height <= 0 || fps <= 0) return;
+    const bool full = !g_idle_cfg;
     char res[32];  // the documented format: AxB, e.g. 1260x1980
     snprintf(res, sizeof res, "%dx%d", width, height);
     int rc = g.cfg_cur_res(g_cfg, res);
@@ -145,15 +149,18 @@ void ohos_perf_config(int width, int height, int fps, bool anti_aliasing) {
     if (rc == 0) rc = g.cfg_cur_fps(g_cfg, fps);
     if (rc == 0) rc = g.cfg_max_fps(g_cfg, fps);
     if (rc == 0) rc = g.cfg_aa(g_cfg, anti_aliasing);
-    if (rc == 0) rc = g.cfg_multithread(g_cfg, true);  // the runtime is multithreaded; the game has shadows/particles
-    if (rc == 0) rc = g.cfg_shadow(g_cfg, true);
-    if (rc == 0) rc = g.cfg_particle(g_cfg, true);
+    if (rc == 0) rc = g.cfg_multithread(g_cfg, true);  // the runtime stays multithreaded either way
+    if (rc == 0) rc = g.cfg_shadow(g_cfg, full);
+    if (rc == 0) rc = g.cfg_particle(g_cfg, full);
     if (rc == 0) g.cfg_update(g_cfg);
+    if (rc == 0) g_idle_sent = g_idle_cfg;
 }
 
-void ohos_perf_tick(int fps) {
+void ohos_perf_tick(int fps, bool idle) {
     if (!g_ready) return;
-    if (fps > 0 && fps != g_rate) ohos_perf_config(g_w, g_h, fps, g_aa);  // the FPS setting changed live
+    g_idle_cfg = idle;
+    if (fps > 0 && (fps != g_rate || idle != g_idle_sent))  // the frame rate setting or the tier changed
+        ohos_perf_config(g_w, g_h, fps, g_aa);
     int64_t now = now_ms();
     if (!g_scene || now - g_last_tick < 1000) return;
     g_last_tick = now;

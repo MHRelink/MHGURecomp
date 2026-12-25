@@ -61,7 +61,7 @@ typedef struct {
 } TouchLayoutEntry;
 
 // Host counters are screen windows, not game HUD zones or gamepad buttons.
-enum { TOUCH_DISPLAY_FPS, TOUCH_DISPLAY_BATTERY, TOUCH_DISPLAY_TEMP, TOUCH_DISPLAY_COUNT };
+enum { TOUCH_DISPLAY_FPS, TOUCH_DISPLAY_BATTERY, TOUCH_DISPLAY_TEMP, TOUCH_DISPLAY_POWER, TOUCH_DISPLAY_COUNT };
 typedef struct {
     float x, y;  // top left in window fractions
     bool placed;

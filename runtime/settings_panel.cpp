@@ -3008,6 +3008,9 @@ std::vector<Row> main_rows() {
         add_choice(r, "show.temperature", "Temperature", c.show_temperature, {tr("Off"), tr("Celsius"), tr("Fahrenheit")},
                    [](int v) { c.show_temperature = v; }, ini("ShowTemperature"));
         r.back().help = tr("The device's temperature (its battery's) under the FPS counter, or in a box of its own when the FPS counter is off.");
+        add_choice(r, "show.power", "Power draw", c.show_power, {tr("Off"), tr("With FPS counter"), tr("By itself")},
+                   [](int v) { c.show_power = v; }, ini("ShowPower"));
+        r.back().help = tr("What the battery delivers now, in watts, under the FPS counter or in a box of its own; 'chg' while the charger is in. The number is the battery's side, so it is right while unplugged.");
 #endif
         number(r, "fps", "Frame rate limit", &c.fps, (int)lo("FPS"), (int)hi("FPS"), 1, ini("FPS"));
         {  // left / right: one frame per second more or less; Confirm: the common ones
@@ -4379,7 +4382,7 @@ bool settings_panel_dirty() { return is_dirty.load(); }
 int settings_panel_theme() { return s.editing ? s.draft.menu_theme : config_editable().menu_theme; }
 int settings_panel_language() { return s.editing ? s.draft.language : config_editable().language; }
 SettingsCounters settings_panel_counters() {
-    return {s.draft.show_fps != 0, s.draft.show_battery, s.draft.show_temperature};
+    return {s.draft.show_fps != 0, s.draft.show_battery, s.draft.show_temperature, s.draft.show_power};
 }
 bool settings_panel_confirming() { return is_confirming.load() || request_exit.load(); }
 bool settings_panel_key(int scancode) {
